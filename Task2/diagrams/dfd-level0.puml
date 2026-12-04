@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam componentStyle rectangle
+skinparam rectangleBorderColor #4263A5
+skinparam rectangleBackgroundColor #F7FAFC
+skinparam arrowColor #52606D
+left to right direction
+title DFD Level 0 — FinUnion + RetailBank, состояние на 3 месяца
+
+package "Операционные системы FinUnion" as FU {
+  [FU CRM] as FUCRM
+  [FU Core] as FUCORE
+  [FU Cards] as FUCARDS
+  [FU Loans] as FULOANS
+  [FU DWH\nlegacy] as FUDWH
+}
+package "Операционные системы RetailBank" as RB {
+  [RB CRM] as RBCRM
+  [RB Core] as RBCORE
+  [RB Cards] as RBCARDS
+  [RB Loans] as RBLOANS
+  [RB DWH\nlegacy] as RBDWH
+}
+
+[Integration Layer\nCDC / event / batch\nValidate, Enrich] as INT
+[MDM Customer Hub + RDM\nCreate/Update/Deduplicate\nMerge / Unmerge] as MDM
+[Consolidated DWH\nPostgreSQL на старте\nValidate / Aggregate] as DWH
+[BI\nЕдиные витрины] as BI
+[DataHub\nКаталог и lineage] as DH
+[Data Steward UI] as DS
+entity "Регуляторная\nотчётность" as REG
+
+FUCRM --> INT : F01 Клиент, Согласие\nF09 Обращение
+RBCRM --> INT : F02 Клиент, Согласие\nF09 Обращение
+FUCORE --> INT : F03 Реквизиты клиента\nF06 Счёт, Договор, Платёж, Транзакция
+RBCORE --> INT : F03 Реквизиты клиента\nF06 Счёт, Договор, Платёж, Транзакция
+FUCARDS --> INT : F07 Карта, Транзакция\nRead
+RBCARDS --> INT : F07 Карта, Транзакция\nRead
+FULOANS --> INT : F08 Кредит, Договор\nRead
+RBLOANS --> INT : F08 Кредит, Договор\nRead
+FUDWH --> DWH : F10 История\nRead/Validate
+RBDWH --> DWH : F10 История\nRead/Validate
+
+INT --> MDM : Клиентские записи\nValidate / Enrich
+MDM --> INT : F04/F14 Эталон, party_id\nUpdate / Delete-marker (отзыв, inactive)
+INT --> FUCRM : F04 party_id и атрибуты\nUpdate
+INT --> RBCRM : F04 party_id и атрибуты\nUpdate
+DS --> MDM : F15 Read/Update/Approve\nспорный merge
+INT --> DWH : F06 Счёт, Договор, Платёж, Транзакция\nF07 Карта · F08 Кредит · F09 Обращение\nValidate / Enrich
+MDM --> DWH : F05 Клиент, Продукт\nСправочник / Enrich
+DWH --> BI : F11 Read / Aggregate
+DWH --> REG : F12 Aggregate / Export\nконтролируемая выгрузка
+INT ..> DH : F13 Метаданные потоков
+MDM ..> DH : F13 Владельцы, качество
+DWH ..> DH : F13 Lineage витрин
+@enduml

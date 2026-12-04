@@ -1,0 +1,54 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam rectangleBorderColor #4263A5
+skinparam rectangleBackgroundColor #F7FAFC
+skinparam databaseBorderColor #4263A5
+skinparam arrowColor #52606D
+top to bottom direction
+title Целевая архитектура данных FinUnion — 12 месяцев
+
+package "Operational / OLTP" as OLTP {
+  [Target CRM\nОбращения, согласия] as CRM
+  [Target Core\nСчета, платежи, проводки] as CORE
+  [Target Cards\nКарты и операции] as CARDS
+  [Target Loans\nКредиты и графики] as LOANS
+}
+[MDM Customer Hub + RDM\nКлиент, продукты, справочники] as MDM
+[Integration Layer\nAPI / адаптеры / outbox / CDC] as INT
+[Kafka\nДоменные события и CDC] as KAFKA
+[Airflow + dbt\nBatch / ELT / DQ / backfill] as AIRFLOW
+
+package "Аналитическая платформа" as ANALYTICS {
+  database "DWH\nConformed model\nРегламентные витрины" as DWH
+  database "Data Lakehouse\nIceberg: bronze / silver / gold\nObject storage" as LAKE
+  [Trino\nРаспределённый SQL] as TRINO
+  [BI / Risk / Antifraud] as BI
+}
+[DataHub\nКаталог, владельцы, DQ, lineage] as DH
+entity "Регуляторная\nотчётность" as REG
+
+CRM --> INT : Изменения клиента / обращения
+CORE --> INT : Outbox / CDC\nсчета, платежи, транзакции
+CARDS --> INT : Outbox / CDC\nмаскированные события
+LOANS --> INT : CDC / batch\nкредиты и задолженность
+INT --> MDM : Validate / Match / Merge
+MDM --> CRM : party_id и эталон
+INT --> KAFKA : Версионированные события
+KAFKA --> LAKE : Streaming / replay
+INT --> AIRFLOW : Batch manifest / запуск
+MDM --> AIRFLOW : Эталонные измерения
+AIRFLOW --> DWH : ELT + DQ gate
+AIRFLOW --> LAKE : Batch ELT / compaction
+KAFKA --> DWH : Выбранные CDC / events
+LAKE --> TRINO : Iceberg SQL
+LAKE --> DWH : Gold / агрегаты
+DWH --> BI : Согласованные витрины
+TRINO --> BI : Разрешённые gold-наборы
+DWH --> REG : Версия формы + audit pack
+AIRFLOW ..> DH : Lineage / DQ / запуск
+DWH ..> DH : Схемы / метрики / lineage
+LAKE ..> DH : Таблицы / владельцы / lineage
+MDM ..> DH : Клиентские контракты
+@enduml

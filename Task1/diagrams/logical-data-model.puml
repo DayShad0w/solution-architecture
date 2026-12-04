@@ -1,0 +1,147 @@
+@startuml
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 70
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam entityBackgroundColor #F7FAFC
+skinparam entityBorderColor #4263A5
+skinparam arrowColor #52606D
+title Логическая модель данных FinUnion + RetailBank
+
+entity "CLIENT\nКлиент" as CLIENT {
+  * party_id : UUID
+  --
+  party_type
+  name
+  tax_id
+  segment_code
+}
+
+entity "CONSENT\nСогласие" as CONSENT {
+  * consent_id : UUID
+  --
+  party_id
+  purpose_code
+  status
+  valid_from / valid_to
+}
+
+entity "AGREEMENT\nДоговор" as AGREEMENT {
+  * agreement_id : UUID
+  --
+  party_id
+  product_id
+  number
+  status
+}
+
+entity "PRODUCT\nПродукт" as PRODUCT {
+  * product_id : UUID
+  --
+  product_code
+  product_type
+  version
+  valid_from / valid_to
+}
+
+entity "ACCOUNT\nСчёт" as ACCOUNT {
+  * account_id : UUID
+  --
+  party_id
+  agreement_id
+  account_number_masked
+  currency_code
+  status
+}
+
+entity "CARD\nКарта" as CARD {
+  * card_id : UUID
+  --
+  agreement_id
+  account_id
+  token / pan_mask
+  status
+}
+
+entity "LOAN\nКредит" as LOAN {
+  * loan_id : UUID
+  --
+  agreement_id
+  account_id
+  principal
+  rate
+  status
+}
+
+entity "PAYMENT\nПлатёж" as PAYMENT {
+  * payment_id : UUID
+  --
+  agreement_id (опционально)
+  account_id (плательщик)
+  amount / currency
+  status
+  created_at / executed_at
+}
+
+entity "TRANSACTION\nТранзакция" as TRANSACTION {
+  * transaction_id : UUID
+  --
+  account_id
+  payment_id
+  card_id / loan_id
+  booking_ts / value_ts
+  amount / currency / direction
+}
+
+entity "CASE\nОбращение" as CASE {
+  * case_id : UUID
+  --
+  party_id
+  agreement_id
+  topic_code
+  status
+}
+
+entity "REFERENCE\nСправочник" as REFERENCE {
+  * reference_id : UUID
+  --
+  reference_type
+  code / version
+  valid_from / valid_to
+}
+
+entity "DOCUMENT\nДокумент" as DOCUMENT {
+  * document_id : UUID
+  --
+  party_id
+  agreement_id / case_id
+  document_type
+  storage_uri / hash
+}
+
+CLIENT ||--o{ AGREEMENT : заключает
+CLIENT ||--o{ ACCOUNT : владеет
+CLIENT ||--o{ CONSENT : предоставляет
+CLIENT ||--o{ CASE : создаёт
+CLIENT ||--o{ DOCUMENT : подтверждает
+PRODUCT ||--o{ AGREEMENT : определяет условия
+AGREEMENT ||--o{ ACCOUNT : реализуется через
+AGREEMENT ||--o{ CARD : выпускает
+AGREEMENT ||--o{ LOAN : задаёт условия
+AGREEMENT ||--o{ DOCUMENT : подтверждается
+ACCOUNT ||--o{ TRANSACTION : содержит
+CARD ||--o{ TRANSACTION : инициирует
+LOAN ||--o{ TRANSACTION : обслуживается
+PAYMENT ||--o{ TRANSACTION : порождает
+ACCOUNT ||--o{ PAYMENT : дебет / кредит
+AGREEMENT |o--o{ PAYMENT : исполняется по
+ACCOUNT ||--o{ CARD : привязан к
+ACCOUNT ||--o{ LOAN : обслуживает
+CONSENT }o--o{ DOCUMENT : подтверждается
+CASE ||--o{ DOCUMENT : прилагает
+REFERENCE ||--o{ PRODUCT : классифицирует
+REFERENCE ||--o{ CLIENT : сегментирует
+REFERENCE ||--o{ CASE : типизирует
+@enduml

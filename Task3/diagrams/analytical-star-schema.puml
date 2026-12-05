@@ -1,0 +1,69 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam entityBackgroundColor #F7FAFC
+skinparam entityBorderColor #4263A5
+skinparam arrowColor #52606D
+title Аналитическая звезда — fact_transactions
+
+entity "FACT_TRANSACTIONS" as FACT {
+  * transaction_sk
+  --
+  source_system + source_transaction_id + source_version
+  customer_sk / account_sk / product_sk
+  date_sk / channel_sk / branch_sk
+  rate_sk
+  payment_id
+  booking_ts / value_date
+  amount_original / currency_code
+  amount_reporting / direction
+  is_reversal / as_of / dq_status
+}
+entity "DIM_CUSTOMER\nSCD2" as CUST {
+  * customer_sk
+  --
+  party_id / type / segment / region
+  valid_from / valid_to / is_current
+}
+entity "DIM_ACCOUNT" as ACC {
+  * account_sk
+  --
+  account_id / masked_number
+  type / currency / status
+}
+entity "DIM_PRODUCT\nSCD2" as PROD {
+  * product_sk
+  --
+  product_id / type / line / version
+}
+entity "DIM_DATE" as DATE {
+  * date_sk
+  --
+  date / month / quarter / year
+  reporting_period
+}
+entity "DIM_CHANNEL" as CHAN {
+  * channel_sk
+  --
+  channel_code / channel_name
+}
+entity "DIM_BRANCH\nSCD2" as BR {
+  * branch_sk
+  --
+  branch_id / region / valid_period
+}
+entity "DIM_CURRENCY_RATE" as RATE {
+  * rate_sk
+  --
+  base / quote / rate
+  rate_date / source / version
+}
+CUST ||--o{ FACT
+ACC ||--o{ FACT
+PROD ||--o{ FACT
+DATE ||--o{ FACT : value_date
+CHAN ||--o{ FACT
+BR ||--o{ FACT
+RATE ||--o{ FACT : conversion
+@enduml

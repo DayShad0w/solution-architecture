@@ -1,0 +1,29 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam rectangleBorderColor #4263A5
+skinparam rectangleBackgroundColor #F7FAFC
+skinparam arrowColor #52606D
+top to bottom direction
+title Дорожная карта FinUnion — от discovery до целевой платформы
+
+rectangle "0. M0–M1\nData discovery + governance\nРеестр, владельцы, baseline DQ" as P0
+rectangle "1. M1–M2\nMDM Customer Hub MVP\nparty_id + match / merge / unmerge" as P1
+rectangle "2. M2–M3\nIntegration + PostgreSQL DWH + BI\nПромежуточный результат" as P2 #D9EAD3
+rectangle "3. M3–M5\nRDM + DataHub + data products\nCustomer 360, Accounts & Transactions" as P3
+rectangle "4. M4–M7\nLakehouse: Iceberg + Trino\nИстория + канальные события" as P4
+rectangle "5. M5–M9\nTarget CRM cohort-ами\nОбращения, согласия, документы" as P5
+rectangle "6. M6–M11\nCore / Cards / Loans cohort-ами\nDual-run + финансовая сверка" as P6
+rectangle "7. M10–M12\nCutover отчётности + вывод дублей\nЦелевая эксплуатация" as P7 #D9EAD3
+
+P0 --> P1
+P1 --> P2
+P2 --> P3
+P3 --> P4
+P3 --> P5
+P4 --> P6
+P5 --> P6
+P6 --> P7
+P4 --> P7
+@enduml

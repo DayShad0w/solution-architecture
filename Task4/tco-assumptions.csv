@@ -1,0 +1,32 @@
+﻿category,id,value,unit,basis,critical_for_decision
+case,ALERTS_PER_MONTH,35000,operations,Из кейса,Да
+case,REVIEWS_PER_MONTH,10000,reviews,Из кейса,Да
+case,REVIEW_MINUTES_BASELINE,12,minutes,Из кейса,Да
+case,STAFF_COUNT,25,FTE,Из кейса,Да
+case,ANNUAL_PAYROLL_RUB,45000000,RUB/year,Из кейса,Да
+case,PILOT_LABELED_OPERATIONS,6000,operations,План пилота,Да
+case,PILOT_RANDOM_OPERATIONS,3000,operations,План пилота,Да
+assumption,PRODUCTIVE_HOURS_PER_FTE_MONTH,140,hours,Оценка; утверждает HR/владелец процесса,Да
+assumption,DOUBLE_REVIEW_SHARE,0.2,share,Предлагаемый дизайн разметки,Да
+assumption,ADJUDICATION_SHARE_OF_DOUBLE,0.15,share,Оценка до пилота,Нет
+assumption,EXPERT_REVIEW_RATE_RUB_HOUR,1500,RUB/hour,Внутренняя сметная оценка,Да
+assumption,DELIVERY_RATE_RUB_HOUR,2500,RUB/hour,Внутренняя смешанная ставка,Да
+assumption,DS_RATE_RUB_HOUR,3000,RUB/hour,Внутренняя сметная оценка,Да
+assumption,PILOT_DATA_HOURS,320,hours,Смета работ,Да
+assumption,PILOT_INTEGRATION_HOURS,300,hours,Смета работ,Да
+assumption,PILOT_MODEL_HOURS,240,hours,Смета работ,Да
+assumption,PILOT_SECURITY_QA_HOURS,160,hours,Смета работ,Нет
+assumption,PILOT_INFRASTRUCTURE_RUB,90000,RUB,Резерв on-prem на пилот,Нет
+assumption,HARDENING_HOURS,840,hours,"Смета: reliability, registry, monitoring, QA, training, exit docs",Да
+assumption,HARDENING_ENVIRONMENT_RUB,100000,RUB,Резерв среды,Нет
+assumption,RUN_INFRASTRUCTURE_RUB_YEAR,600000,RUB/year,Оценка on-prem; рыночный benchmark в sources.md,Да
+assumption,RUN_DATA_MLOPS_RUB_YEAR,600000,RUB/year,"0,25 FTE × 12 × 200 000 ₽/мес",Да
+assumption,RUN_SUPPORT_RUB_YEAR,432000,RUB/year,"0,2 FTE × 12 × 180 000 ₽/мес",Да
+assumption,RUN_REGRESSION_SECURITY_RUB_YEAR,600000,RUB/year,4 прогона × 60 ч × 2 500 ₽/ч,Да
+assumption,RUN_EXIT_TEST_RUB_YEAR,150000,RUB/year,Ежегодная проверка переносимости,Нет
+assumption,RUN_MONTHS_IN_24M_PLAN,18,months,3 мес. пилот + 3 мес. hardening,Да
+market,YC_VCPU_100_RUB_HOUR,1.24,RUB/vCPU-hour,"Yandex Cloud, 07.12.2026",Нет
+market,YC_RAM_RUB_GB_HOUR,0.33,RUB/GB-hour,"Yandex Cloud, 07.12.2026",Нет
+market,YC_OBJECT_STANDARD_RUB_GB_MONTH,2.376,RUB/GB-month,"Yandex Cloud, 07.12.2026",Нет
+market,YC_SNAPSHOT_RUB_GB_HOUR,0.0051,RUB/GB-hour,"Yandex Cloud, 07.12.2026",Нет
+market,SELECTEL_T4_RUB_HOUR,58.83,RUB/hour,"Selectel, 07.12.2026; не входит в base",Нет

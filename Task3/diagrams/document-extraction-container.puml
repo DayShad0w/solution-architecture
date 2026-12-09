@@ -1,0 +1,49 @@
+@startuml Solution-AI-Sprint7-Document-Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Container — Доказательное извлечение финансовых показателей
+LAYOUT_TOP_DOWN()
+AddBoundaryTag("trust", $borderColor="#C62828", $borderStyle="dashed", $fontColor="#C62828")
+
+Person(underwriter, "Андеррайтер", "Проверяет значения и источники")
+System(dossier, "Кредитное досье / Case UI", "Оригиналы, пакет заявки, подтверждение полей")
+System_Ext(iam, "IAM / Audit", "Доступ по заявке, роли и аудит")
+
+System_Boundary(bank, "Document AI-контур RetailBank — без внешнего API") {
+  Boundary(t1, "T1 — недоверенный документ", $tags="trust") {
+    Container(ingest, "Document Ingestion", "Sandboxed service", "Хеш, антивирус, санитизация, лимиты")
+  }
+  Container(nativeParser, "Native PDF / Excel Parser", "Обычный код", "Текст и ячейки с координатами")
+  Container(ocr, "OCR & Layout", "CPU/GPU по сценарию", "Страницы, блоки, таблицы, качество")
+  Boundary(t2, "T2 — approved model artifact", $tags="trust") {
+    Container(registry, "Model Registry", "MLflow / аналог", "Digest, SBOM, approvals, rollback")
+  }
+  Boundary(t3, "T3 — выход модели до проверки", $tags="trust") {
+    Container(extractor, "Extraction Model Adapter", "Rules / LayoutLM / VLM", "Значение + координаты; no tools, no external retrieval")
+  }
+  Container(validator, "Validation & Reconciliation", "Детерминированный код", "Schema, единицы, период, арифметика, противоречия")
+  ContainerDb(results, "Extraction Result Store", "PostgreSQL / object storage", "Версии полей, источники, исправления")
+  Boundary(t4, "T4 — ограниченная запись в досье", $tags="trust") {
+    Container(writer, "Dossier Writer", "Least-privilege service", "Только валидные статусы и поля заявки")
+  }
+  Container(monitoring, "Document AI Monitoring", "Metrics / Logs / Traces", "Форматы, качество, источник, время, стоимость")
+}
+
+Rel(dossier, ingest, "T1: документ и метаданные", "async; immutable version")
+Rel(ingest, nativeParser, "Машиночитаемый файл", "sandbox")
+Rel(ingest, ocr, "Скан / фотография", "sandbox")
+Rel(nativeParser, extractor, "Текст + координаты", "structured input")
+Rel(ocr, extractor, "Layout + tokens", "structured input")
+Rel(registry, extractor, "T2: подписанная версия", "read-only")
+Rel(extractor, validator, "T3: candidate fields", "constrained JSON")
+Rel(validator, results, "Статусы и ошибки", "versioned upsert")
+Rel(validator, writer, "T4: AUTO_VALIDATED / NEEDS_REVIEW", "schema + policy")
+Rel(writer, dossier, "Предзаполнение, не кредитное решение", "idempotent API")
+Rel(results, dossier, "Источник и история исправлений", "read API")
+Rel(underwriter, dossier, "Подтверждает / исправляет", "UI")
+Rel(dossier, iam, "RBAC / ABAC / audit", "OIDC + audit")
+Rel(extractor, monitoring, "Quality, abstain, latency", "internal telemetry")
+Rel(validator, monitoring, "Pointer и reconciliation failures", "internal telemetry")
+Rel(results, monitoring, "Исправления и post-review errors", "internal telemetry")
+
+@enduml

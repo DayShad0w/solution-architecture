@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://retailbank.example/schemas/prioritization-response.schema.json",
+  "title": "Alert review prioritization response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "alert_id",
+    "operation_id",
+    "event_time",
+    "scored_at",
+    "feature_snapshot_id",
+    "feature_version",
+    "model_version",
+    "calibration_version",
+    "priority_score",
+    "review_rank",
+    "priority_bucket",
+    "status",
+    "reason_codes",
+    "source_refs",
+    "fallback",
+    "automation_level",
+    "requires_human"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "alert_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scored_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "feature_snapshot_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "null допустим только при NEEDS_FALLBACK, если снимок признаков не удалось построить"
+    },
+    "feature_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "model_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "null допустим только при NEEDS_FALLBACK, если модель не вызывалась"
+    },
+    "calibration_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "null допустим только при NEEDS_FALLBACK, если модель не вызывалась"
+    },
+    "priority_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Относительный приоритет. В режиме NEEDS_FALLBACK всегда null: значение не подставляется нулём"
+    },
+    "review_rank": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "В режиме NEEDS_FALLBACK — место по baseline B0/B1 либо null"
+    },
+    "priority_bucket": {
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        "FALLBACK"
+      ]
+    },
+    "status": {
+      "enum": [
+        "READY",
+        "NEEDS_FALLBACK"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "RULE_SIGNAL",
+          "NEAR_THRESHOLD",
+          "VELOCITY_DEVIATION",
+          "COUNTERPARTY_NETWORK_DEVIATION",
+          "FLOW_THROUGH_PATTERN",
+          "PEER_GROUP_DEVIATION",
+          "TEXT_FEATURE_DEVIATION",
+          "EXTERNAL_KYC_AUX",
+          "MODEL_UNAVAILABLE",
+          "FEATURES_STALE",
+          "OUT_OF_DOMAIN",
+          "CONTRACT_VALIDATION_FAILED"
+        ]
+      }
+    },
+    "source_refs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "system",
+          "record_id",
+          "available_time"
+        ],
+        "properties": {
+          "system": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "record_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "available_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "used",
+        "reason"
+      ],
+      "properties": {
+        "used": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "NONE",
+            "MODEL_UNAVAILABLE",
+            "FEATURES_STALE",
+            "FEATURES_MISSING",
+            "OUT_OF_DOMAIN",
+            "LOW_CONFIDENCE",
+            "MANDATORY_RULE",
+            "CONTRACT_VALIDATION_FAILED",
+            "PROCESSING_TIMEOUT"
+          ]
+        }
+      }
+    },
+    "automation_level": {
+      "const": "RECOMMENDATION_ONLY"
+    },
+    "requires_human": {
+      "const": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "READY"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "priority_bucket": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          },
+          "fallback": {
+            "properties": {
+              "used": {
+                "const": false
+              },
+              "reason": {
+                "const": "NONE"
+              }
+            },
+            "required": [
+              "used",
+              "reason"
+            ]
+          },
+          "priority_score": {
+            "type": "number"
+          },
+          "review_rank": {
+            "type": "integer"
+          },
+          "feature_snapshot_id": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": "string"
+          },
+          "calibration_version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "NEEDS_FALLBACK"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "priority_bucket": {
+            "const": "FALLBACK"
+          },
+          "fallback": {
+            "properties": {
+              "used": {
+                "const": true
+              },
+              "reason": {
+                "not": {
+                  "const": "NONE"
+                }
+              }
+            },
+            "required": [
+              "used",
+              "reason"
+            ]
+          },
+          "priority_score": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

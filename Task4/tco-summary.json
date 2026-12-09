@@ -1,0 +1,29 @@
+{
+  "loaded_payroll_hour_rub": 1071.43,
+  "pilot_label_hours": 276.0,
+  "pilot_label_cost_rub": 414000.0,
+  "pilot_delivery_cost_rub": 2670000,
+  "pilot_total_rub": 3174000.0,
+  "hardening_total_rub": 2200000,
+  "run_label_hours_year": 552.0,
+  "run_label_cost_rub_year": 828000.0,
+  "run_annual_rub": 3210000.0,
+  "run_18m_rub": 4815000.0,
+  "tco_24m_rub": 10189000.0,
+  "run_cost_per_flagged_operation_rub": 7.64,
+  "run_cost_per_reviewed_operation_rub": 26.75,
+  "tco_24m_per_flagged_operation_rub": 12.13,
+  "annual_value_per_minute_saved_rub": 2142857.14,
+  "breakeven_minutes_saved_per_review_24m": 3.1699,
+  "cloud_reference_compute_rub_year": 353894.4,
+  "cloud_reference_object_rub_year": 14256.0,
+  "cloud_reference_snapshots_rub_year": 8812.8,
+  "cloud_reference_total_rub_year": 376963.2,
+  "gpu_t4_reference_rub_year": 508291.2,
+  "gap_25pct_scenario_rub": 546142.86,
+  "required_value_per_avoided_complaint_rub": {
+    "5": 6068.25,
+    "10": 3034.13,
+    "20": 1517.06
+  }
+}

@@ -1,0 +1,48 @@
+@startuml Solution-AI-Sprint7-Forecast-Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Container — Прогноз годовой просрочки портфеля МСБ
+LAYOUT_TOP_DOWN()
+AddBoundaryTag("trust", $borderColor="#C62828", $borderStyle="dashed", $fontColor="#C62828")
+
+Person(riskAnalyst, "Риск-аналитик / комитет", "Использует прогноз и baseline в планировании")
+System_Ext(credit, "Credit / Reporting Systems", "Договоры, остатки, дни просрочки, закрытие периода")
+System(reporting, "Risk Reporting", "Прогноз, baseline, интервал и предупреждения")
+System_Ext(iam, "IAM / Audit", "Роли, доступ и аудит")
+
+System_Boundary(bank, "Пакетный ML-контур RetailBank") {
+  Boundary(t1, "T1 — вход после month-end сверки", $tags="trust") {
+    Container(snapshot, "Snapshot Builder", "Batch SQL / Python", "Immutable point-in-time срезы и DQ")
+  }
+  ContainerDb(snapshots, "Portfolio Snapshot Store", "DWH / PostgreSQL", "Договоры, когорты, версии доступности")
+  Container(targetBuilder, "Target & Feature Builder", "Batch SQL / Python", "Версия 90+ цели, отсутствие look-ahead")
+  Boundary(t2, "T2 — approved model artifact", $tags="trust") {
+    Container(registry, "Model Registry", "MLflow / аналог", "Origins, digest, approvals, rollback")
+  }
+  Boundary(t3, "T3 — выход модели до сверки", $tags="trust") {
+    Container(forecaster, "Forecast Model Adapter", "Baseline / roll-rate / GBM", "P10 / P50 / P90 по сегментам")
+  }
+  Container(validator, "Reconciliation & Validation", "Детерминированный код", "Квантили, диапазоны, иерархия, reliability")
+  ContainerDb(forecasts, "Forecast Store", "PostgreSQL / DWH", "Append-only прогнозы и baselines")
+  Boundary(t4, "T4 — публикация только для риск-планирования", $tags="trust") {
+    Container(publisher, "Forecast Publisher", "Least-privilege service", "Версия сценария, baseline, NOT_RELIABLE")
+  }
+  Container(monitoring, "Forecast Monitoring", "Batch metrics / Logs", "WMAE, покрытие, сегменты, стабильность")
+}
+
+Rel(credit, snapshot, "T1: закрытый месячный срез", "batch")
+Rel(snapshot, snapshots, "Сохраняет immutable snapshot", "append-only")
+Rel(targetBuilder, snapshots, "Читает point-in-time данные", "SQL")
+Rel(targetBuilder, forecaster, "Признаки на as_of_date", "batch dataset")
+Rel(registry, forecaster, "T2: модель + сценарий", "approved release")
+Rel(forecaster, validator, "T3: candidate forecast", "structured output")
+Rel(validator, forecasts, "Валидный прогноз / NOT_RELIABLE", "append-only")
+Rel(validator, publisher, "T4: результат и предупреждения", "policy checked")
+Rel(publisher, reporting, "Прогноз + baseline + P10/P90", "read model")
+Rel(riskAnalyst, reporting, "Оценивает и применяет", "UI")
+Rel(reporting, iam, "RBAC / audit", "OIDC + audit")
+Rel(snapshots, monitoring, "DQ и поздние правки", "batch metrics")
+Rel(forecasts, monitoring, "Последующий факт и backtest", "rolling evaluation")
+Rel(validator, monitoring, "Иерархия и reliability", "batch metrics")
+
+@enduml

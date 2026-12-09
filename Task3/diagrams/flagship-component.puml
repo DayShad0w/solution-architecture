@@ -1,0 +1,41 @@
+@startuml Solution-AI-Sprint7-Flagship-Component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 Component — Priority Model Service
+LAYOUT_TOP_DOWN()
+AddBoundaryTag("trust", $borderColor="#C62828", $borderStyle="dashed", $fontColor="#C62828")
+
+Container(featureStore, "Feature Snapshot Store", "PostgreSQL / object storage", "Point-in-time признаки и источники")
+Container(registry, "Model Registry & Release", "MLflow / аналог", "Подписанные версии и approvals")
+Container(policy, "Queue Policy Service", "Детерминированный код", "Правила очереди и fallback")
+Container(monitoring, "AI Monitoring", "Metrics / Traces", "Технические и model-сигналы")
+
+System_Boundary(modelService, "Priority Model Service") {
+  Component(api, "Batch Consumer / Scoring API", "Application adapter", "Принимает scoring request / micro-batch")
+  Component(validator, "Request Validator & Dedup", "Обычный код", "JSON Schema, alert_id, feature/model version, idempotency")
+  Component(featureAccessor, "Feature Accessor", "Обычный код", "Проверяет snapshot, available_time, freshness, OOD inputs")
+  Boundary(t2, "T2 — approved model artifact", $tags="trust") {
+    Component(runtime, "Model Runtime Adapter", "Isolation Forest / LTR", "Только inference; нет сети и бизнес-инструментов")
+  }
+  Boundary(t3, "T3 — непроверенный выход модели", $tags="trust") {
+    Component(normalizer, "Score Validator & Normalizer", "Обычный код", "Finite 0..1, percentile, abstain, allowlist reasons")
+  }
+  Component(reasonBuilder, "Reason & Contract Builder", "Обычный код", "Собирает RECOMMENDATION_ONLY контракт")
+  ComponentDb(predictionStore, "Prediction Store", "PostgreSQL", "Версионированный результат и lineage")
+  Component(outbox, "Prediction Outbox", "Обычный код", "Атомарная публикация результата")
+}
+
+Rel(api, validator, "Scoring request", "JSON")
+Rel(validator, featureAccessor, "Валидный request", "deduplicated")
+Rel(featureAccessor, featureStore, "Читает snapshot", "read-only")
+Rel(featureAccessor, runtime, "Проверенный feature vector", "in-process")
+Rel(registry, runtime, "T2: artifact + digest", "approved version")
+Rel(runtime, normalizer, "T3: raw score + model reasons", "untrusted model output")
+Rel(normalizer, reasonBuilder, "Валидный score / abstain", "deterministic")
+Rel(reasonBuilder, predictionStore, "Сохраняет контракт", "versioned upsert")
+Rel(reasonBuilder, outbox, "Публикует результат", "same transaction")
+Rel(outbox, policy, "Score + reasons + versions", "at-least-once; idempotent")
+Rel(runtime, monitoring, "Latency, errors, OOD", "internal only")
+Rel(normalizer, monitoring, "Contract failures, abstain", "internal only")
+
+@enduml

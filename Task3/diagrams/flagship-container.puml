@@ -1,0 +1,61 @@
+@startuml Solution-AI-Sprint7-Flagship-Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Container — Приоритизация ручной проверки подозрительных операций
+LAYOUT_TOP_DOWN()
+AddBoundaryTag("trust", $borderColor="#C62828", $borderStyle="dashed", $fontColor="#C62828")
+
+Person(analyst, "Сотрудник финмониторинга", "Разбирает очередь и фиксирует исход")
+System_Ext(core, "Core / Alerting", "Операции, счета, действующие правила и исходные алерты")
+System_Ext(kyc, "Внешняя KYC-платформа", "Только вспомогательный риск-сигнал")
+System(caseMgmt, "Case Management", "Существующая рабочая очередь и карточка проверки")
+System_Ext(iam, "IAM / Audit", "Идентичность, роли и централизованный аудит")
+
+System_Boundary(bank, "AI-контур RetailBank — без внешнего inference API") {
+  Boundary(t1, "T1 — вход недоверенных данных", $tags="trust") {
+    Container(ingest, "Alert Ingestion", "Java/Python", "Схема, allowlist, дедупликация, immutable raw input")
+  }
+  ContainerDb(featureStore, "Feature Snapshot Store", "PostgreSQL / объектное хранилище", "Point-in-time признаки, источники, версии")
+  Container(featureJob, "Feature Pipeline", "Batch / micro-batch", "Поведенческие и сетевые агрегаты, DQ")
+  Boundary(t2, "T2 — проверенные артефакты модели", $tags="trust") {
+    Container(registry, "Model Registry & Release", "MLflow / аналог", "Digest, SBOM, approvals, stages, rollback")
+  }
+  Boundary(t3, "T3 — выход модели до проверки", $tags="trust") {
+    Container(model, "Priority Model Service", "CPU inference", "Anomaly / ranking score; без бизнес-команд")
+  }
+  Container(policy, "Queue Policy Service", "Детерминированный код", "Schema, обязательные правила, K, контрольная выборка, fallback")
+  Boundary(t4, "T4 — только рекомендация человеку", $tags="trust") {
+    ContainerDb(reviewQueue, "Prioritized Review Queue", "PostgreSQL", "Ранг, reason codes, статусы, outbox")
+  }
+  Container(labelSvc, "Label & Audit Service", "Java/Python", "Раздельные исходы, разметка, арбитраж, sampling weights")
+  ContainerDb(auditStore, "Prediction & Label Store", "PostgreSQL", "Predictions, решения, гайдлайны, lineage")
+  Boundary(t5, "T5 — телеметрия, логи и выгрузки", $tags="trust") {
+    Container(monitoring, "AI Monitoring", "Metrics / Logs / Traces", "Вход, модель, очередь, человек, бизнес-guardrails")
+  }
+}
+
+Rel(core, ingest, "T1: алерты и операции", "async / CDC / batch")
+Rel(kyc, ingest, "T1: вспомогательный сигнал", "approved fields only")
+Rel(ingest, featureStore, "Сохраняет raw snapshot", "append-only")
+Rel(featureJob, featureStore, "Читает/пишет версии признаков", "event_time + available_time")
+Rel(featureJob, model, "Передаёт feature snapshot", "micro-batch")
+Rel(registry, model, "T2: подписанный model artifact", "read-only release")
+Rel(model, policy, "T3: score + reason codes", "JSON Schema")
+Rel(policy, featureStore, "Проверяет свежесть и источник", "read")
+Rel(policy, reviewQueue, "Идемпотентный upsert + outbox", "transaction")
+Rel(reviewQueue, caseMgmt, "T4: рекомендация, не действие", "RECOMMENDATION_ONLY")
+Rel(analyst, caseMgmt, "Проверяет и решает", "UI")
+Rel(caseMgmt, labelSvc, "Исходы разбора и расследования", "versioned events")
+Rel(labelSvc, auditStore, "Сохраняет исходы и арбитраж", "append-only")
+Rel(model, auditStore, "Сохраняет prediction", "outbox")
+Rel(caseMgmt, iam, "RBAC / ABAC / audit; service identity контейнеров", "OIDC / mTLS")
+
+Rel(policy, monitoring, "T5: телеметрия всех контейнеров AI-контура", "internal only")
+note right of monitoring
+  Все контейнеры AI-контура отправляют в AI Monitoring
+  метрики, DQ/drift, возраст очереди, исходы и согласие
+  разметчиков. Только агрегаты и идентификаторы, без
+  сырых полей; исходящий трафик закрыт (граница T5).
+end note
+
+@enduml

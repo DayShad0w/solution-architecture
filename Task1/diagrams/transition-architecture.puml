@@ -1,0 +1,73 @@
+@startuml FastCargo-Transition-M3
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam rectangle {
+  BorderColor #52606D
+  BackgroundColor #F5F7FA
+}
+skinparam database {
+  BorderColor #52606D
+  BackgroundColor #E3F2FD
+}
+skinparam queue {
+  BorderColor #7B1FA2
+  BackgroundColor #F3E5F5
+}
+title Transition Architecture M3 — аналитика ≤ 5 с без изменения монолита
+top to bottom direction
+
+actor "Клиент / курьер" as user
+rectangle "Fast Cargo — существующий операционный контур" as legacy {
+  [Web / Mobile BFF\nFastAPI proxy] as edge
+  [Монолит\nOrders · Warehouse · Delivery · Finance] as monolith
+  database "PostgreSQL primary\noperational / master_data / integration" as pg
+}
+user --> edge : заказы, статусы
+edge --> monolith : прежний synchronous HTTP
+monolith --> pg : прежние OLTP-транзакции
+
+rectangle "Fast Cargo — новый изолированный CDC-контур" as cdc {
+  [Debezium PostgreSQL Connector\nsnapshot.mode = never] as debezium
+  queue "Kafka — internal raw topics\nLSN + source_commit_at" as kafka
+  [Validate · Normalize\nDedup · Quarantine] as transform
+  [Anonymization Gate\nallowlist + DLP + audit] as privacy
+  [DWH Sink\nidempotent upsert] as sink
+}
+pg -down-> debezium : WAL / logical decoding\nбез business SELECT
+debezium --> kafka : at-least-once CDC
+kafka --> transform : replay по LSN
+transform --> privacy : только статусный контракт
+privacy --> sink : approved anonymized events
+
+cloud "Плюс Ритейл — внешний контур" as holding {
+  database "DWH\nvisible_at + as_of" as dwh
+}
+sink --> dwh : ≤ 5 с end-to-end
+
+database "Physical backup / PITR\nизолированное восстановление" as backup
+backup -up-> transform : history backfill при необходимости\nпосле выравнивания LSN
+
+rectangle "Observability & Guardrails" as monitoring {
+  [Prometheus / Grafana / Alerts\nCPU · I/O · WAL disk · slot lag\nconsumer lag · p99 · DQ/DLP] as obs
+}
+pg ..> obs : resource metrics
+debezium ..> obs : CDC position / errors
+kafka ..> obs : lag / retention
+sink ..> obs : visibility timestamp
+
+note bottom of pg
+M3: код и схема монолита не меняются.
+Отдельный change review и gate G0: wal_level=logical (возможен restart),
+публикация только таблиц с PK / REPLICA IDENTITY, ПДн-колонки исключены,
+max_slot_wal_keep_size ограничивает WAL; при пороге слот удаляется.
+end note
+
+note bottom of privacy
+UUID/hash/HMAC сами по себе — псевдонимизация.
+Наружу передаётся только набор, утверждённый
+процедурой обезличивания ИБ/DPO.
+end note
+@enduml

@@ -1,0 +1,110 @@
+@startuml FastCargo-Target-M12
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam rectangle {
+  BorderColor #52606D
+  BackgroundColor #F5F7FA
+}
+skinparam database {
+  BorderColor #1565C0
+  BackgroundColor #E3F2FD
+}
+skinparam queue {
+  BorderColor #7B1FA2
+  BackgroundColor #F3E5F5
+}
+title Target Architecture M12 — домены, события и изолированные зоны данных
+top to bottom direction
+
+actor "Клиент / курьер" as client
+
+rectangle "Channels" as channels {
+  [Web BFF + Courier Mobile BFF\nраздельные релизы] as bff
+  [API Gateway\nOIDC · rate limit · routing] as apigw
+}
+client --> bff
+bff --> apigw
+
+rectangle "Operational domains — каждый блок имеет собственную БД" as domains {
+  [Order Service\nOrder DB · ACID + outbox] as orders
+  [Warehouse Service\nWarehouse DB · reservation + outbox] as warehouse
+  [Delivery Service\nDelivery DB · routes + outbox] as delivery
+  [Billing Service\nBilling DB · invoices + outbox] as billing
+  [EDI Adapter + Saga Orchestrator\nSaga State DB · idempotency · reconciliation] as edi
+}
+apigw -down-> orders : commands / queries
+apigw -down-> delivery : routes / status
+edi -left-> orders : saga command
+edi --> warehouse : reserve / release
+edi -right-> billing : issue / cancel
+
+queue "Kafka + Schema Registry\nversioned events · at-least-once · replay" as bus
+orders -down-> bus : order events
+warehouse -down-> bus : stock events
+delivery -down-> bus : shipment events
+billing -down-> bus : invoice events
+edi -down-> bus : document events
+
+[EDI партнёры] as partners
+partners <--> edi : ORDERS · DESADV · INVOIC
+
+rectangle "PII trust zone — отдельная БД, credentials и ключи" as piizone #FFF3E0 {
+  [Customer Profile Service\nPII DB · ABAC · purpose · audit] as profile
+}
+apigw --> profile : разрешённый набор ПДн
+profile -down-> bus : события без прямых ПДн
+
+rectangle "External CRM" as externalcrm {
+  [CRM холдинга] as crm
+}
+[CRM Projection + Egress API\nallowlist · без прямых ПДн] as crmproj
+crm --> profile : OIDC/mTLS API\nбез DB-доступа
+bus --> crmproj : order / shipment events
+crmproj --> crm : approved projection\nбез raw topic access
+
+rectangle "Payment isolation zone — без PAN / CVV" as payzone #FFEBEE {
+  [Payment Adapter + Payment State DB\ndurable inbox · dedup · UNKNOWN · reconciliation] as payment
+}
+[Банк-эквайер\nHosted widget / redirect] as bank
+client --> bank : PAN только в hosted UI банка
+bank <--> payment : СБП / эквайринг / webhook
+billing <--> payment : token / payment_id
+payment -up-> bus : payment status events
+
+rectangle "Независимый IoT-контур" as iot {
+  [Device Gateway + Stateless Ingestion\nlimits · backpressure · autoscaling] as ingestion
+  queue "Telemetry Kafka\nkey = vehicle_id · acks=all" as telemetry
+  database "ClickHouse\nTelemetry read model" as tsdb
+}
+ingestion -down-> telemetry : GPS/ГЛОНАСС · 3000 RPS peak
+telemetry -down-> tsdb : dedup async consumers
+delivery ..> tsdb : read API, без OLTP JOIN
+
+rectangle "Analytics egress" as analytics {
+  [Validate · DQ · Dedup\nAnonymization + DLP] as anonymizer
+  [DWH Sink + visible_at] as sink
+}
+bus -down-> anonymizer : approved internal events
+anonymizer -down-> sink : anonymized contract
+[DWH холдинга] as dwh
+sink -down-> dwh : p99 ≤ 5 с
+
+rectangle "Cross-cutting platform" as platform {
+  [Kubernetes / IaC · Multi-AZ · synchronous HA\nIAM/KMS · OpenTelemetry · Prometheus/Grafana\nBackup/Restore · Service Catalog · Runbooks] as ops
+}
+
+note bottom of domains
+Нет междоменных JOIN, чужих DB credentials
+и распределённых DB-транзакций.
+Повторная доставка не создаёт бизнес-дубль.
+end note
+
+note bottom of anonymizer
+UUID/hash/HMAC сами по себе — псевдонимизация.
+Внешний DWH принимает только набор,
+утверждённый процедурой обезличивания.
+end note
+@enduml

@@ -1,0 +1,98 @@
+@startuml FastCargo-EDI-Saga
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam sequence {
+  ArrowColor #37474F
+  LifeLineBorderColor #607D8B
+  ParticipantBorderColor #455A64
+  ParticipantBackgroundColor #ECEFF1
+  GroupBorderColor #78909C
+  GroupBackgroundColor #FAFAFA
+}
+title EDI Saga — итоговая согласованность ORDERS → DESADV → INVOIC
+
+actor "Торговая сеть" as partner
+participant "EDI Adapter\nidempotency + schema" as edi
+participant "Saga Orchestrator\nversioned state" as saga
+participant "Order Service\nACID + outbox" as orders
+participant "Warehouse Service\nACID + outbox" as warehouse
+participant "Billing Service\nACID + outbox" as billing
+participant "Kafka / Reconciliation" as bus
+
+partner -> edi : ORDERS(external_id, version)
+edi -> saga : validated command\nkey = partner + external_id
+saga -> saga : create/reuse saga_id\nпроверка прежнего результата
+saga -> orders : CreateOrder(saga_id, payload)
+orders -> orders : local transaction + outbox
+orders --> saga : OrderConfirmed(order_id)
+saga -> warehouse : ReserveStock(saga_id, items)
+warehouse -> warehouse : local reservation + outbox
+warehouse --> saga : StockReserved(reservation_id)
+
+saga -> warehouse : ShipGoods(saga_id, reservation_id)
+warehouse -> warehouse : local shipment + outbox
+warehouse --> saga : GoodsShipped(shipment_id)
+
+saga -> edi : Build DESADV(saga_id, shipment_id)
+edi -> partner : DESADV(document_id, idempotency_key)
+partner --> edi : DESADV accepted / business ack
+edi --> saga : DesadvAccepted(ack_id)
+
+note right of saga
+Инвариант: Billing не вызывается, пока нет
+StockReserved, GoodsShipped и DesadvAccepted.
+end note
+
+saga -> billing : IssueInvoice(saga_id, document_id)
+billing -> billing : local invoice + outbox
+billing --> saga : InvoiceIssued(invoice_id)
+saga -> edi : INVOIC(invoice_id, saga_id)
+edi -> partner : INVOIC(document_id, idempotency_key)
+partner --> edi : INVOIC accepted
+saga -> bus : DocumentChainCompleted\nвсе ссылки и версии
+
+group Тайм-аут или сбой любого шага
+  saga -> saga : UNKNOWN, а не ложный FAILED\nсохранить attempt + correlation_id
+  saga -> orders : StatusQuery / повтор с тем же key
+  orders --> saga : прежний результат без дубля
+  saga -> warehouse : StatusQuery / повтор с тем же key
+  warehouse --> saga : прежний результат без дубля
+  saga -> billing : StatusQuery / повтор с тем же key
+  billing --> saga : прежний результат без дубля
+end
+
+group Бизнес-отказ до отгрузки
+  saga -> warehouse : ReleaseStock(saga_id, reason)
+  warehouse --> saga : Released / уже Released
+  saga -> orders : CancelOrder(saga_id, reason)
+  orders --> saga : Cancelled / уже Cancelled
+  saga -> bus : DocumentChainCompensated\nаудит причины и версий
+end
+
+group Отказ после DESADV, до INVOIC
+  saga -> edi : отмена/корректировка DESADV партнёру
+  edi -> partner : DESADV cancel/correction(document_id, idempotency_key)
+  saga -> warehouse : ReturnToStock(shipment_id, reason)
+  warehouse --> saga : Returned / уже Returned
+  saga -> orders : CancelOrder(saga_id, reason)
+  saga -> bus : DocumentChainCompensated\nаудит причины и версий
+end
+
+group Ошибка после выпуска INVOIC
+  saga -> billing : Cancel/CorrectInvoice(saga_id, reason)
+  billing --> saga : correction document id
+  saga -> edi : отменяющий/корректирующий документ
+  note right of saga
+    Финансовые следы не удаляются.
+    Компенсация — новый бизнес-документ.
+  end note
+end
+
+note over edi,bus
+Каждый сервис фиксирует состояние и outbox локально.
+Доставка at-least-once + идемпотентный consumer;
+нет распределённой ACID-транзакции и междоменных JOIN.
+end note
+@enduml

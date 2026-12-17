@@ -1,0 +1,27 @@
+﻿type,parameter,value,unit,basis
+assumption,active_users_y1,1000000,users,"Сценарий затрат, не НФТ; concurrent-capable из A5 требует CTO gate"
+assumption,orders_y1,600000,orders/year,Сценарий планирования; подтверждается воронкой
+assumption,aov_y1,30.0,USD,Сметное допущение
+assumption,active_users_y2,2500000,users,"Сценарий затрат, не НФТ; concurrent-capable из A5 требует CTO gate"
+assumption,orders_y2,2400000,orders/year,Сценарий планирования; подтверждается воронкой
+assumption,aov_y2,31.0,USD,Сметное допущение
+assumption,active_users_y3,5000000,users,"Сценарий затрат, не НФТ; concurrent-capable из A5 требует CTO gate"
+assumption,orders_y3,6000000,orders/year,Сценарий планирования; подтверждается воронкой
+assumption,aov_y3,32.0,USD,Сметное допущение
+assumption,active_users_y4,7500000,users,"Сценарий затрат, не НФТ; concurrent-capable из A5 требует CTO gate"
+assumption,orders_y4,12000000,orders/year,Сценарий планирования; подтверждается воронкой
+assumption,aov_y4,33.0,USD,Сметное допущение
+assumption,active_users_y5,10000000,users,"Сценарий затрат, не НФТ; concurrent-capable из A5 требует CTO gate"
+assumption,orders_y5,20000000,orders/year,Сценарий планирования; подтверждается воронкой
+assumption,aov_y5,34.0,USD,Сметное допущение
+case,recurring_budget_first_6m,5000,USD/month,"A6, письмо CFO"
+case,contractors_until_december,6,people,"A6, заморозка найма"
+assumption,payment_all_in,0.022,share GMV,Целевой договорной cap; go-live только при подтверждении
+assumption,sms_per_order,0.06,USD/order,"Два транзакционных SMS по $0,03"
+assumption,whatsapp_per_order,0.02,USD/order,"Средний сценарий, тарифы BSP обязательны"
+assumption,logistics_per_order,2.5,USD/order,"Средневзвешенная смета, не оферта Sendbox/Sendy"
+assumption,contingency,0.1,share,Резерв на неопределённость
+assumption,discount_rate,0.15,rate/year,Ставка стартапа для NPV затрат
+case,downtime_minute,12000,USD/minute,"A1/A7, оценка инвестора; не подтверждённый expected loss"
+assumption,downside_users,50000,users,Сценарий CFO
+assumption,downside_orders,60000,orders/year,"1,2 заказа на пользователя в год"

@@ -1,0 +1,203 @@
+{
+  "model": {
+    "currency": "USD",
+    "years": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "users_end_year": [
+      1000000,
+      2500000,
+      5000000,
+      7500000,
+      10000000
+    ],
+    "scale_requirement_status": "A5 EN concurrent-capable / RU 10 млн: метрика не согласована; TCO не доказывает поддержку 10 млн одновременных",
+    "orders_year": [
+      600000,
+      2400000,
+      6000000,
+      12000000,
+      20000000
+    ],
+    "aov": [
+      30.0,
+      31.0,
+      32.0,
+      33.0,
+      34.0
+    ],
+    "gmv": [
+      18000000.0,
+      74400000.0,
+      192000000.0,
+      396000000.0,
+      680000000.0
+    ],
+    "payment_rate": 0.022,
+    "sms_per_order": 0.06,
+    "whatsapp_per_order": 0.02,
+    "logistics_per_order": 2.5,
+    "reserve": 0.1,
+    "discount_rate": 0.15,
+    "downtime_minute_investor_estimate": 12000,
+    "availability_loss_in_primary_tco": false,
+    "launch_orders_month": 10000,
+    "month12_orders_month": 100000
+  },
+  "variants": {
+    "A_Modular": {
+      "title": "A — модульный монолит, страновые ячейки",
+      "team": "6 контракторов + CTO/архитектор/продукт",
+      "weeks_to_mvp": 8,
+      "direct_tco_5y": 163502020.0,
+      "controllable_tco_5y": 14222340.0,
+      "npv_direct_5y": 106255619.09,
+      "year1_recurring_monthly": 4700.0,
+      "year1_tco_per_order": 4.78,
+      "year5_tco_per_order": 3.94,
+      "launch_run_rate_per_order": 8.7,
+      "month12_run_rate_per_order": 4.56,
+      "downtime_exposure_5y_not_in_tco": 31536000.0,
+      "reverse_error_direct": 220000,
+      "annual_direct_by_year": [
+        2869240.0,
+        10054220.0,
+        24229260.0,
+        47598100.0,
+        78751200.0
+      ],
+      "annual_controllable_by_year": [
+        730840.0,
+        1442540.0,
+        2554860.0,
+        3958900.0,
+        5535200.0
+      ],
+      "annual_transactions": [
+        1944000.0,
+        7828800.0,
+        19704000.0,
+        39672000.0,
+        66560000.0
+      ]
+    },
+    "B_Managed": {
+      "title": "B — managed PaaS + локальная зона ПДн",
+      "team": "6 контракторов + руководство; меньше platform-работы",
+      "weeks_to_mvp": 7,
+      "direct_tco_5y": 163733460.0,
+      "controllable_tco_5y": 14453780.0,
+      "npv_direct_5y": 106455407.29,
+      "year1_recurring_monthly": 4900.0,
+      "year1_tco_per_order": 4.86,
+      "year5_tco_per_order": 3.94,
+      "launch_run_rate_per_order": 8.56,
+      "month12_run_rate_per_order": 4.48,
+      "downtime_exposure_5y_not_in_tco": 31536000.0,
+      "reverse_error_direct": 340000,
+      "annual_direct_by_year": [
+        2918080.0,
+        10146620.0,
+        24315060.0,
+        47635500.0,
+        78718200.0
+      ],
+      "annual_controllable_by_year": [
+        779680.0,
+        1534940.0,
+        2640660.0,
+        3996300.0,
+        5502200.0
+      ],
+      "annual_transactions": [
+        1944000.0,
+        7828800.0,
+        19704000.0,
+        39672000.0,
+        66560000.0
+      ]
+    },
+    "C_Microservices": {
+      "title": "C — микросервисы, multi-cloud, Kubernetes и Oracle",
+      "team": "16 инженерных FTE + 3 управленческие роли",
+      "weeks_to_mvp": 16,
+      "direct_tco_5y": 190622300.0,
+      "controllable_tco_5y": 41342620.0,
+      "npv_direct_5y": 124820571.6,
+      "year1_recurring_monthly": 38100.0,
+      "year1_tco_per_order": 7.38,
+      "year5_tco_per_order": 4.45,
+      "launch_run_rate_per_order": 20.19,
+      "month12_run_rate_per_order": 6.78,
+      "downtime_exposure_5y_not_in_tco": 3153600.0,
+      "reverse_error_direct": 60000,
+      "annual_direct_by_year": [
+        4429920.0,
+        12827980.0,
+        29180800.0,
+        55193600.0,
+        88990000.0
+      ],
+      "annual_controllable_by_year": [
+        2291520.0,
+        4216300.0,
+        7506400.0,
+        11554400.0,
+        15774000.0
+      ],
+      "annual_transactions": [
+        1944000.0,
+        7828800.0,
+        19704000.0,
+        39672000.0,
+        66560000.0
+      ]
+    }
+  },
+  "downside_50k": {
+    "orders_year_assumption": 60000,
+    "right_sized_modular_year1": 934120.0,
+    "oversized_microservices_year1": 2505360.0,
+    "avoidable_increment_year1": 1571240.0,
+    "static_five_year_increment": 7856200.0,
+    "interpretation": "Верхняя оценка избыточных фиксированных затрат; не бухгалтерская величина безвозвратных потерь"
+  },
+  "availability": [
+    {
+      "slo": 0.999,
+      "minutes_year": 525.6000000000005,
+      "exposure_year": 6307200.000000006,
+      "incremental_cost_year": 0,
+      "avoided_exposure_vs_previous": null,
+      "incremental_vs_previous": null
+    },
+    {
+      "slo": 0.9995,
+      "minutes_year": 262.7999999999711,
+      "exposure_year": 3153599.999999653,
+      "incremental_cost_year": 36000,
+      "avoided_exposure_vs_previous": 3153600.0000003525,
+      "incremental_vs_previous": 36000
+    },
+    {
+      "slo": 0.9999,
+      "minutes_year": 52.55999999999421,
+      "exposure_year": 630719.9999999305,
+      "incremental_cost_year": 180000,
+      "avoided_exposure_vs_previous": 2522879.9999997225,
+      "incremental_vs_previous": 144000
+    },
+    {
+      "slo": 0.99999,
+      "minutes_year": 5.25599999997608,
+      "exposure_year": 63071.999999712956,
+      "incremental_cost_year": 780000,
+      "avoided_exposure_vs_previous": 567648.0000002176,
+      "incremental_vs_previous": 600000
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+LAYOUT_WITH_LEGEND()
+title C4 Context — Africa Delivery MVP
+
+Person(buyer, "Покупатель", "Android / PWA; 3G/LTE; город и rural")
+Person(seller, "Продавец", "Малый бизнес; онбординг через WhatsApp")
+Person(operator, "Оператор", "KYC, каталог, заказы, споры")
+Person(ceo, "CEO / инвестор", "Живой управленческий dashboard")
+
+System(ad, "Africa Delivery", "Country cells: каталог, заказ, платёжный адаптер, логистика, согласия, уведомления, аналитика")
+
+System_Ext(flutterwave, "Flutterwave", "Локальные платежи Нигерии")
+System_Ext(paystack, "Paystack + M-Pesa", "M-Pesa Кении; резерв Нигерии")
+System_Ext(sendbox, "Sendbox", "Логистика Нигерии")
+System_Ext(sendy, "Sendy", "Логистика Кении")
+System_Ext(whatsapp, "WhatsApp Business API / BSP", "Онбординг продавца и уведомления")
+System_Ext(ussd, "SMS / USSD Gateway", "Транзакционные SMS; USSD status после MVP")
+System_Ext(stores, "Google Play / App Links", "Android wrapper и deep links")
+
+Rel(buyer, ad, "Каталог, корзина, заказ, оплата, заказы", "HTTPS / PWA")
+Rel(seller, whatsapp, "Документы и данные онбординга", "WhatsApp")
+Rel(whatsapp, ad, "Подписанные события и статусы", "HTTPS webhook")
+Rel(operator, ad, "Модерация, KYC, поддержка", "HTTPS / RBAC + MFA")
+Rel(ceo, ad, "Регистрации, заказы, GMV ≤60 с", "HTTPS dashboard")
+Rel(ad, flutterwave, "Hosted checkout, verify, payout, webhook", "TLS / idempotency key")
+Rel(ad, paystack, "M-Pesa charge, verify, webhook", "TLS / idempotency key")
+Rel(ad, sendbox, "Создание отправления и track & trace", "REST / webhook")
+Rel(ad, sendy, "Создание отправления и track & trace", "REST / webhook")
+Rel(ad, whatsapp, "Шаблонные сообщения и seller flow", "BSP API")
+Rel(ad, ussd, "SMS отправка; USSD сессии", "SMPP / HTTPS")
+Rel(stores, buyer, "Установка и deep link в карточку", "HTTPS")
+@enduml

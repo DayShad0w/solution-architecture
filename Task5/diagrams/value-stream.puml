@@ -1,0 +1,41 @@
+@startuml
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BorderColor #5470A5
+  BackgroundColor #F7FAFF
+}
+title Value Stream — от потребности к подтверждённой доставке и выплате
+
+actor "Покупатель" as buyer
+actor "Продавец" as seller
+actor "CEO / CFO" as exec
+
+rectangle "1. DISCOVER\nProduct Discovery\nLocalized Experience\nPublic Catalog + CDN" as discover
+rectangle "2. DECIDE\nPrice & Stock\nConsent / Preferences\nPWA Offline Cart" as decide
+rectangle "3. ORDER\nOrder Management\nIdempotency\nFlash-sale Reservation" as order
+rectangle "4. PAY\nPayment Acceptance\nPSP Partner\nUNKNOWN + Reconciliation" as pay
+rectangle "5. FULFIL\nDelivery Orchestration\nSendbox / Sendy\nCanonical Track & Trace" as fulfil
+rectangle "6. INFORM\nNotifications\nSMS / WhatsApp BSP\nOutbox + DLQ" as inform
+rectangle "7. SETTLE & LEARN\nPayout / Refund Workflow\nFinance Reconciliation\nExecutive Analytics" as settle
+
+buyer --> discover
+seller --> decide : KYC / товары\nWhatsApp onboarding
+buyer --> decide : язык / корзина
+decide --> order : submit + request ID
+order --> pay : order + idempotency key
+pay --> fulfil : только confirmed payment
+fulfil --> inform : shipment / delivery events
+inform --> settle : финансовые и канальные статусы
+pay --> settle : ledger + settlement batch
+fulfil --> settle : proof of delivery
+settle --> exec : GMV / orders / exceptions ≤60 с
+
+rectangle "M6+: returns, seller analytics, USSD assisted order" as later #FFF4E5
+settle ..> later : после подтверждённых состояний
+later ..> decide : поддержка и повторная покупка
+
+note bottom of pay : Timeout ≠ unpaid\nНет blind retry / PAN / собственного wallet
+note bottom of fulfil : Партнёрный SLA и ручной fallback;\nнет собственной логистики в MVP
+@enduml

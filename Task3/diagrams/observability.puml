@@ -1,0 +1,44 @@
+@startuml
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+title Наблюдаемость Africa Delivery — country-local telemetry
+
+actor "SRE / владелец сервиса" as sre
+actor "CFO / CEO" as business
+
+rectangle "Country cell — Нигерия или Кения" {
+  component "PWA / Android\nобезличенный RUM" as clients
+  component "Go API + workers\nOTel SDK" as apps
+  component "PostgreSQL / Valkey\nэкспортёры" as infra
+  component "OTel Collector\nallowlist · redaction · sampling" as collector
+  component "Prometheus\nметрики / recording rules" as prom
+  component "Loki\nJSON logs 30 дней" as loki
+  component "Tempo\nтрейсы 7 дней" as tempo
+  component "Grafana + Alertmanager\nSLO · golden signals · burn rate" as grafana
+  database "Outbox / read model\nфинансовая и очередная сверка" as ledger
+}
+
+component "Внешние synthetic probes\nбез реальных ПДн и списаний" as probes
+component "PSP / SMS / Logistics\nprovider status + callbacks" as partners
+
+clients --> collector : RUM allowlist / TLS
+apps --> collector : metrics · logs · traces
+infra --> prom : infrastructure metrics
+collector --> prom : метрики без ПДн
+collector --> loki : structured logs
+collector --> tempo : errors 100% / sample
+prom --> grafana : SLI / saturation
+loki --> grafana : correlation ID
+tempo --> grafana : distributed trace
+probes --> prom : external SLI
+partners --> ledger : provider IDs / statuses
+apps --> ledger : durable events / control totals
+ledger --> grafana : reconciliation / backlog
+probes --> apps : catalog / synthetic status
+
+grafana --> sre : page + runbook + trace
+grafana --> business : cost / GMV / SLO summary
+sre ..> collector : RBAC / audit\nбез редактирования исходных записей
+@enduml

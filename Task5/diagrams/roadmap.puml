@@ -1,0 +1,29 @@
+@startgantt
+project starts 2026-08-12
+printscale weekly
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+
+[W1–W2: scope, ADR, walking skeleton] lasts 14 days
+[W1–W2: scope, ADR, walking skeleton] is colored in #9DC3E6
+[W3–W4: E2E integrations and back office] lasts 14 days
+[W3–W4: E2E integrations and back office] is colored in #70AD47
+[W3–W4: E2E integrations and back office] starts at [W1–W2: scope, ADR, walking skeleton]'s end
+[W5–W6: production hardening and localization] lasts 14 days
+[W5–W6: production hardening and localization] is colored in #70AD47
+[W5–W6: production hardening and localization] starts at [W3–W4: E2E integrations and back office]'s end
+[W7: load, security, restore and DR] lasts 7 days
+[W7: load, security, restore and DR] is colored in #FFC000
+[W7: load, security, restore and DR] starts at [W5–W6: production hardening and localization]'s end
+[W8: canary, rehearsal and go/no-go] lasts 7 days
+[W8: canary, rehearsal and go/no-go] is colored in #FFC000
+[W8: canary, rehearsal and go/no-go] starts at [W7: load, security, restore and DR]'s end
+[Launch freeze and critical fixes only] lasts 7 days
+[Launch freeze and critical fixes only] is colored in #D9D9D9
+[Launch freeze and critical fixes only] starts at [W8: canary, rehearsal and go/no-go]'s end
+
+[M1: skeleton evidence] happens 2026-09-12
+[M2: Nigeria + Kenya MVP] happens 2026-10-15
+[M6: seller, returns, USSD, ZA readiness] happens 2027-02-15
+[M12: five countries and B2B] happens 2027-08-15
+@endgantt

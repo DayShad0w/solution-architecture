@@ -1,0 +1,61 @@
+@startuml
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam nodesep 45
+skinparam ranksep 50
+title Deployment — локальные HA/DR и границы данных
+
+actor "Покупатели NG" as usersNG
+actor "Покупатели KE" as usersKE
+cloud "Публичный CDN\nтолько allowlisted media" as CDN
+
+package "НИГЕРИЯ" {
+  node "NG-1 — основной metro / ЦОД" as NG1 {
+    node "2× stateless Go OCI\nAPI + workers" as NGA
+    database "PostgreSQL primary\nsync HA + PITR" as NGDB1
+    node "Valkey + local OTel" as NGC
+  }
+  node "NG-2 — независимая площадка" as NG2 {
+    node "Standby app / IaC\nsingle writer only" as NGS
+    database "Async replica + backup\nRPO ≤5 мин M2" as NGDB2
+    node "KMS / Vault + keys NG" as NGK
+  }
+}
+node "Внешние провайдеры NG\nFlutterwave / Paystack\nSendbox · SMS/WhatsApp BSP" as NGEXT
+
+package "КЕНИЯ" {
+  node "KE-1 — основной metro / ЦОД" as KE1 {
+    node "2× stateless Go OCI\nAPI + workers" as KEA
+    database "PostgreSQL primary\nsync HA + PITR" as KEDB1
+    node "Valkey + local OTel" as KEC
+  }
+  node "KE-2 — независимая площадка" as KE2 {
+    node "Standby app / IaC\nsingle writer only" as KES
+    database "Async replica + backup\nRPO ≤5 мин M2" as KEDB2
+    node "KMS / Vault + keys KE" as KEK
+  }
+}
+node "Внешние провайдеры KE\nPaystack + M-Pesa\nSendy · SMS/WhatsApp BSP" as KEEXT
+
+usersNG --> CDN : public media
+usersKE --> CDN : public media
+usersNG --> NGA : storefront / HTTPS
+usersKE --> KEA : storefront / HTTPS
+NGA --> NGDB1 : SQL/TLS
+NGA --> NGC : cache / OTLP
+NGDB1 --> NGDB2 : async in-country
+NGDB2 --> NGK : backup + key custody
+NGS ..> NGDB2 : DR activation\nIC + fencing
+KEA --> KEDB1 : SQL/TLS
+KEA --> KEC : cache / OTLP
+KEDB1 --> KEDB2 : async in-country
+KEDB2 --> KEK : backup + key custody
+KES ..> KEDB2 : DR activation\nIC + fencing
+NGA --> NGEXT : payments / shipment / messages
+KEA --> KEEXT : M-Pesa / shipment / messages
+NG2 -[hidden]down- KE1
+
+note bottom of NGDB2 : Нет автоматического failover\nв другую страну / Европу
+note bottom of KEDB2 : Нет двух active writers;\nfailback после сверки
+@enduml

@@ -1,0 +1,44 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+title C4 Container — страновые ячейки Africa Delivery
+
+Person(buyer, "Покупатель", "PWA / Android; 3G/LTE")
+Person(operator, "Оператор", "Back office + MFA")
+System_Ext(cdn, "CDN", "Только публичный каталог и versioned media")
+System_Ext(partnersng, "NG providers", "Flutterwave / Paystack · Sendbox · SMS/WhatsApp BSP")
+System_Ext(partnerske, "KE providers", "Paystack + M-Pesa · Sendy · SMS/WhatsApp BSP")
+
+Container(pwa, "PWA + Android wrapper", "JavaScript / TWA", "Offline catalog/cart; 5 locale packs; deep links")
+
+Boundary(ng, "Нигерия — local IaaS/colo + DR в Нигерии", "Country cell") {
+  Container(apng, "Country Application NG", "Go / OCI", "Catalog, Order, Seller, Payment, Logistics, Notification, Consent, Admin + workers")
+  ContainerDb(dbng, "PostgreSQL NG", "HA + PITR", "Schema-per-module; локальная ACID и outbox")
+  Container(datan, "Country Data Platform NG", "S3 / Valkey / OTel", "Object storage, catalog cache и локальная телеметрия")
+}
+
+Boundary(ke, "Кения — local IaaS/colo + DR в Кении", "Country cell") {
+  Container(apke, "Country Application KE", "Go / OCI", "Тот же release; кенийские policy/config")
+  ContainerDb(dbke, "PostgreSQL KE", "HA + PITR", "Данные, outbox и backup только KE")
+  Container(datak, "Country Data Platform KE", "S3 / Valkey / OTel", "Object storage, catalog cache и локальная телеметрия")
+}
+
+Rel(buyer, pwa, "Выбор страны и покупка", "HTTPS")
+Rel(operator, apng, "NG back office", "HTTPS + MFA")
+Rel(operator, apke, "KE back office", "HTTPS + MFA")
+Rel(pwa, apng, "NG API", "REST / TLS")
+Rel(pwa, apke, "KE API", "REST / TLS")
+Rel(apng, dbng, "Локальная ACID + outbox", "SQL / TLS")
+Rel(apke, dbke, "Локальная ACID + outbox", "SQL / TLS")
+Rel(apng, datan, "Media / cache / telemetry", "S3 / cache-aside / OTLP")
+Rel(apke, datak, "Media / cache / telemetry", "S3 / cache-aside / OTLP")
+Rel(apng, partnersng, "Payments / shipment / messages", "REST + webhooks / idempotency")
+Rel(apke, partnerske, "M-Pesa / shipment / messages", "REST + webhooks / idempotency")
+Rel(pwa, cdn, "Public media", "HTTPS")
+Rel(apng, cdn, "Allowlisted public content", "S3 / purge")
+Rel(apke, cdn, "Allowlisted public content", "S3 / purge")
+
+note bottom of ng : ЮАР: тот же OCI release и country policy\nразворачиваются после legal/RFP gate
+note bottom of ke : ПДн и ключи не реплицируются\nмежду NG и KE
+@enduml

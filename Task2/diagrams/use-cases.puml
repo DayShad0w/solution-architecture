@@ -1,0 +1,52 @@
+@startuml
+!theme plain
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+title Use Cases — MVP Africa Delivery (8 из 29 функций)
+
+actor "Покупатель" as buyer
+actor "Продавец" as seller
+actor "Оператор" as operator
+actor "CEO" as ceo
+actor "Платёжный PSP" as psp
+actor "Логистический партнёр" as logistics
+actor "SMS / WhatsApp" as channels
+
+rectangle "Africa Delivery MVP" {
+  usecase "Просмотреть каталог\nи базовый поиск" as catalog
+  usecase "Переключить core UI\nна один из 5 языков" as locale
+  usecase "Сохранить корзину\nпри обрыве связи" as cart
+  usecase "Оформить заказ\nс deep link" as order
+  usecase "Оплатить M-Pesa /\nFlutterwave" as pay
+  usecase "Получить статус\nи уведомления" as notify
+  usecase "Участвовать во\nflash-sale с резервом" as flash
+  usecase "Пройти WhatsApp\nонбординг" as onboard
+  usecase "Модерировать KYC,\nкаталог и заказы" as admin
+  usecase "Смотреть dashboard\nс задержкой ≤60 с" as dashboard
+  usecase "Сверить неизвестный\nплатёж" as reconcile
+  usecase "Передать / отследить\nотправление" as delivery
+}
+
+buyer --> catalog
+buyer --> locale
+buyer --> cart
+buyer --> order
+buyer --> pay
+buyer --> notify
+buyer --> flash
+seller --> onboard
+operator --> admin
+operator --> reconcile
+operator --> delivery
+ceo --> dashboard
+
+order ..> pay : <<include>>
+order ..> notify : <<include>>
+pay --> psp : hosted checkout / webhook
+delivery --> logistics : API / webhook
+notify --> channels : транзакционные шаблоны
+onboard --> channels : WhatsApp BSP
+reconcile --> psp : verify с тем же ключом
+@enduml
